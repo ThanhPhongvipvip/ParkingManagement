@@ -186,16 +186,6 @@ body {
     margin: 0;
 }
 
-.user-profile .name {
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.user-profile .role {
-    font-size: 12px;
-    color: var(--apple-text-light);
-}
-
 .logout-btn {
     color: var(--apple-text-light);
     text-decoration: none;
@@ -414,18 +404,9 @@ body {
     color: #8e8e93;
 }
 
-/* Màu chữ ô tìm kiếm (để Dark mode không bị chữ đen trên nền đen) */
 .search-bar input {
     color: var(--apple-text-dark);
     background: transparent;
-}
-
-/* Sắp xếp: Công tắc ở trên, Tìm kiếm ở dưới, đẩy hết sang phải */
-.header-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 12px;
 }
 
 /* --- STYLE CÔNG TẮC CÓ ICON BÊN TRONG --- */

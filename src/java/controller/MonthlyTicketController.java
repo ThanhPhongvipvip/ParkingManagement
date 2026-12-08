@@ -94,10 +94,4 @@ public class MonthlyTicketController extends HttpServlet {
 
         response.sendRedirect("monthly-ticket");
     }
-
-    @Override
-    public String getServletInfo() {
-        return "Short description";
-    }
-
 }

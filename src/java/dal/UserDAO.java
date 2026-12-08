@@ -246,20 +246,4 @@ public class UserDAO extends DBContext {
             return "Lỗi CSDL: " + e.getMessage();
         }
     }
-
-    public String deleteStaff(int userId) {
-        if (connection == null) {
-            return "Lỗi kết nối CSDL!";
-        }
-        String sql = "DELETE FROM Users WHERE UserID = ? AND RoleID IN (1, 2)";
-        try (PreparedStatement st = connection.prepareStatement(sql)) {
-            st.setInt(1, userId);
-            return st.executeUpdate() > 0 ? "SUCCESS" : "Không tìm thấy nhân viên cần xóa!";
-        } catch (SQLException e) {
-            if (e.getErrorCode() == 547 || e.getMessage().contains("REFERENCE constraint")) {
-                return "FK_CONSTRAINT";
-            }
-            return "Lỗi CSDL: " + e.getMessage();
-        }
-    }
 }

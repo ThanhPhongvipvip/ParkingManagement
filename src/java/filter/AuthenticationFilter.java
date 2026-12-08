@@ -5,6 +5,7 @@
 package filter;
 
 import java.io.IOException;
+import java.util.Map;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -15,21 +16,19 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import model.User;
 
-/**
- *
- * @author ZunzZunn
- */
 public class AuthenticationFilter implements Filter {
 
-    /**
-     *
-     * @param request The servlet request we are processing
-     * @param response The servlet response we are creating
-     * @param chain The filter chain we are processing
-     *
-     * @exception IOException if an input/output error occurs
-     * @exception ServletException if a servlet error occurs
-     */
+    private static final Map<String, String> JSP_TO_CONTROLLER = Map.of(
+            "admin-dashboard.jsp", "/admin-dashboard",
+            "parking-map.jsp", "/parking-map",
+            "monthly-ticket.jsp", "/monthly-ticket",
+            "transactions.jsp", "/transactions",
+            "revenue.jsp", "/revenue",
+            "staff.jsp", "/staff",
+            "profile.jsp", "/profile",
+            "customer-dashboard.jsp", "/customer-dashboard"
+    );
+
     @Override
     public void doFilter(ServletRequest request, ServletResponse response,
             FilterChain chain)
@@ -52,18 +51,13 @@ public class AuthenticationFilter implements Filter {
             return;
         }
 
-        // Khách hàng (role 3) chỉ được truy cập customer-dashboard.jsp và profile.jsp
-        if (account.getRoleID() == 3 && !uri.endsWith("/customer-dashboard.jsp") && !uri.endsWith("/profile.jsp")) {
-            res.sendRedirect(req.getContextPath() + "/customer-dashboard");
+        // Điều hướng các request truy cập thẳng /views/*.jsp về Controller tương ứng
+        String jspName = uri.substring(uri.lastIndexOf('/') + 1);
+        String target = JSP_TO_CONTROLLER.get(jspName);
+        if (target != null) {
+            res.sendRedirect(req.getContextPath() + target);
             return;
         }
-
-        // Chặn Staff (role 2) truy cập trực tiếp JSP dành riêng cho Admin
-        if (account.getRoleID() != 1 && (uri.endsWith("/staff.jsp") || uri.endsWith("/revenue.jsp"))) {
-            res.sendRedirect(req.getContextPath() + "/admin-dashboard");
-            return;
-        }
-
-        chain.doFilter(request, response);
+        res.sendRedirect(req.getContextPath() + (account.getRoleID() == 3 ? "/customer-dashboard" : "/admin-dashboard"));
     }
 }

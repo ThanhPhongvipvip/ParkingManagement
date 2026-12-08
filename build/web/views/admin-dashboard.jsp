@@ -73,6 +73,7 @@
                             <thead>
                                 <tr>
                                     <th>Biển số</th>
+                                    <th>Khách hàng</th>
                                     <th>Loại xe</th>
                                     <th>Khu vực (Ô đỗ)</th>
                                     <th>Thời gian vào</th>
@@ -84,6 +85,12 @@
                                 <c:forEach items="${recentTransactions}" var="tx">
                                     <tr>
                                         <td><strong><c:out value="${tx.licensePlate}"/></strong></td>
+                                        <td>
+                                            <c:out value="${not empty tx.customerName ? tx.customerName : 'Chưa liên kết'}"/>
+                                            <c:if test="${not empty tx.customerPhone}">
+                                                <small style="display: block; color: var(--apple-text-light);"><c:out value="${tx.customerPhone}"/></small>
+                                            </c:if>
+                                        </td>
                                         <td><c:out value="${tx.typeName}"/></td>
                                         <td><c:out value="${tx.slotCode}"/></td>
                                         <td><c:out value="${tx.formattedTime}"/></td>

@@ -96,6 +96,7 @@
                                     <tr>
                                         <th>STT</th>
                                         <th>Biển số</th>
+                                        <th>Khách hàng</th>
                                         <th>Loại xe</th>
                                         <th>Khu vực (Ô đỗ)</th>
                                         <th>Thời gian vào</th>
@@ -109,6 +110,12 @@
                                         <tr>
                                             <td>${(currentPage - 1) * pageSize + loop.index + 1}</td>
                                             <td><strong><c:out value="${tx.licensePlate}"/></strong></td>
+                                            <td>
+                                                <c:out value="${not empty tx.customerName ? tx.customerName : 'Chưa liên kết'}"/>
+                                                <c:if test="${not empty tx.customerPhone}">
+                                                    <small style="display: block; color: var(--apple-text-light);"><c:out value="${tx.customerPhone}"/></small>
+                                                </c:if>
+                                            </td>
                                             <td><c:out value="${tx.typeName}"/></td>
                                             <td><c:out value="${tx.slotCode}"/></td>
                                             <td><c:out value="${tx.formattedTime}"/></td>
@@ -203,8 +210,13 @@
                 <form action="${pageContext.request.contextPath}/transactions" method="POST">
                     <input type="hidden" name="action" value="checkin">
                     <div class="form-group">
-                        <label>Biển số xe</label>
-                        <input type="text" name="licensePlate" class="form-control auto-format-plate" placeholder="VD: 29A-123.45" required>
+                        <label>Biển số xe (chỉ nhận xe khách hàng đã đăng ký)</label>
+                        <input type="text" name="licensePlate" list="registeredPlatesList" class="form-control auto-format-plate" placeholder="VD: 29A-123.45" required>
+                        <datalist id="registeredPlatesList">
+                            <c:forEach items="${registeredVehicles}" var="rv">
+                                <option value="<c:out value='${rv.licensePlate}'/>"><c:out value="${rv.typeName}"/> - <c:out value="${rv.customerName}"/></option>
+                            </c:forEach>
+                        </datalist>
                     </div>
                     <div class="form-group">
                         <label>Loại phương tiện</label>
@@ -346,33 +358,6 @@
                     e.preventDefault();
                     const url = new URL(btn.href);
                     fetchTableData(url.searchParams.toString());
-                }
-            });
-        </script>
-
-        <script>
-            document.addEventListener('input', function (e) {
-                if (e.target && e.target.classList.contains('auto-format-plate')) {
-                    let val = e.target.value.toUpperCase();
-                    let clean = val.replace(/[^A-Z0-9]/g, '');
-                    let formatted = val;
-
-                    if (clean.length >= 7) {
-                        let tail5 = clean.slice(-5);
-                        let tail4 = clean.slice(-4);
-
-                        if (/^\d{5}$/.test(tail5)) {
-                            let prefix = clean.slice(0, -5);
-                            formatted = prefix + '-' + tail5.slice(0, 3) + '.' + tail5.slice(3);
-                        } else if (/^\d{4}$/.test(tail4)) {
-                            let prefix = clean.slice(0, -4);
-                            formatted = prefix + '-' + tail4;
-                        }
-                    }
-
-                    if (e.target.value !== formatted) {
-                        e.target.value = formatted;
-                    }
                 }
             });
         </script>

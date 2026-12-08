@@ -4,6 +4,8 @@
  */
 package controller;
 
+import dal.MonthlyPassDAO;
+import dal.RegisteredVehicleDAO;
 import dal.TicketDAO;
 import java.io.IOException;
 import java.text.DecimalFormat;
@@ -13,6 +15,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
+import model.RegisteredVehicle;
 import model.SlotDTO;
 import model.TransactionDTO;
 import model.User;
@@ -52,7 +55,10 @@ public class TransactionController extends HttpServlet {
         String fromDate = request.getParameter("fromDate");
         String toDate = request.getParameter("toDate");
 
-        try (TicketDAO dao = new TicketDAO()) {
+        try (MonthlyPassDAO passDAO = new MonthlyPassDAO();
+             TicketDAO dao = new TicketDAO();
+             RegisteredVehicleDAO rvDAO = new RegisteredVehicleDAO()) {
+            passDAO.syncExpiredPasses();
             int totalTransactions = dao.getTotalTransactionsCount(licensePlate, typeId, zone, status, fromDate, toDate);
             int totalPages = Math.max(1, (int) Math.ceil((double) totalTransactions / pageSize));
             if (page > totalPages) {
@@ -60,6 +66,7 @@ public class TransactionController extends HttpServlet {
             }
             List<TransactionDTO> allTransactions = dao.getTransactionsByPage(page, pageSize, licensePlate, typeId, zone, status, fromDate, toDate);
             List<SlotDTO> availableSlots = dao.getAvailableSlots();
+            List<RegisteredVehicle> registeredVehicles = rvDAO.getAllActiveRegisteredVehicles();
 
             request.setAttribute("allTransactions", allTransactions);
             request.setAttribute("currentPage", page);
@@ -67,6 +74,7 @@ public class TransactionController extends HttpServlet {
             request.setAttribute("totalTransactions", totalTransactions);
             request.setAttribute("pageSize", pageSize);
             request.setAttribute("availableSlots", availableSlots);
+            request.setAttribute("registeredVehicles", registeredVehicles);
         }
 
         request.getRequestDispatcher("views/transactions.jsp").forward(request, response);
@@ -115,11 +123,6 @@ public class TransactionController extends HttpServlet {
         }
 
         response.sendRedirect("transactions");
-    }
-
-    @Override
-    public String getServletInfo() {
-        return "Short description";
     }
 
 }

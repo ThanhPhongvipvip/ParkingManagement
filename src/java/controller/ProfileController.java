@@ -7,7 +7,6 @@ package controller;
 import dal.UserDAO;
 import java.io.File;
 import java.io.IOException;
-import java.io.PrintWriter;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.http.HttpServlet;
@@ -221,10 +220,4 @@ public class ProfileController extends HttpServlet {
 
         request.getRequestDispatcher("/views/profile.jsp").forward(request, response);
     }
-
-    @Override
-    public String getServletInfo() {
-        return "Short description";
-    }
-
 }

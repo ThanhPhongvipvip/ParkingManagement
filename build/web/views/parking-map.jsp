@@ -81,6 +81,12 @@
             </div>
         </div>
 
+        <datalist id="registeredPlatesList">
+            <c:forEach items="${registeredVehicles}" var="rv">
+                <option value="<c:out value='${rv.licensePlate}'/>"><c:out value="${rv.typeName}"/> - <c:out value="${rv.customerName}"/></option>
+            </c:forEach>
+        </datalist>
+
         <script>
             const slotModal = document.getElementById('slotModal');
             const modalBody = document.getElementById('modalBody');
@@ -115,8 +121,8 @@
                         modalBody.innerHTML = `
                         <div style="background: rgba(52, 199, 89, 0.1); color: #34c759; padding: 8px 16px; border-radius: 12px; display: inline-block; margin-bottom: 20px; font-weight: 600;">Trạng thái: Trống</div>
                         <div class="form-group">
-                            <label style="font-weight: 500; color: var(--apple-text-dark);">Nhập biển số xe vào:</label>
-                            <input type="text" id="inLicensePlate" placeholder="VD: 29A-123.45" class="apple-input" style="text-transform: uppercase;">
+                            <label style="font-weight: 500; color: var(--apple-text-dark);">Nhập biển số xe đã đăng ký:</label>
+                            <input type="text" id="inLicensePlate" list="registeredPlatesList" placeholder="VD: 29A-123.45" class="apple-input auto-format-plate" style="text-transform: uppercase;">
                         </div>
                         <button class="apple-modal-btn btn-in" onclick="submitCheckIn(\${data.slotId}, \${data.typeId})"><i class="fa-solid fa-arrow-right-to-bracket"></i> Cho xe vào bãi</button>
                         <button class="apple-modal-btn btn-maintenance" onclick="submitToggleMaintenance(\${data.slotId}, 'Maintenance')"><i class="fa-solid fa-triangle-exclamation"></i> Tạm khóa / Đánh dấu bảo trì</button>
@@ -127,7 +133,9 @@
                         <div style="background: var(--apple-bg-grey); padding: 20px; border-radius: 16px; margin-bottom: 24px; border: 1px solid var(--apple-border);">
                             <p style="margin: 0 0 4px; color: var(--apple-text-light); font-size: 14px;">Biển số xe đang đỗ:</p>
                             <h2 style="margin: 0; color: var(--apple-text-dark); letter-spacing: 2px;">\${escapeHtml(data.licensePlate)}</h2>
-                            <hr style="border: 0; border-top: 1px solid var(--apple-border); margin: 16px 0;">
+                            <hr style="border: 0; border-top: 1px solid var(--apple-border); margin: 14px 0;">
+                            <p style="margin: 0 0 4px; color: var(--apple-text-light); font-size: 14px;">Chủ xe:</p>
+                            <p style="margin: 0 0 12px; font-weight: 600; color: var(--apple-text-dark);">\${escapeHtml(data.ownerName || 'Chưa liên kết')}\${data.ownerPhone ? ' (' + escapeHtml(data.ownerPhone) + ')' : ''}</p>
                             <p style="margin: 0 0 4px; color: var(--apple-text-light); font-size: 14px;">Giờ vào bãi:</p>
                             <p style="margin: 0; font-weight: 600; color: var(--apple-text-dark);">\${escapeHtml(data.checkInTime)}</p>
                         </div>
@@ -263,31 +271,6 @@
                     alert('Lỗi kết nối máy chủ!');
                 }
             }
-
-            // ==========================================
-            // AUTO-FORMAT BIỂN SỐ XE KHI ĐANG GÕ
-            // ==========================================
-            document.addEventListener('input', function (e) {
-                if (e.target && e.target.id === 'inLicensePlate') {
-                    let val = e.target.value.toUpperCase();
-                    let clean = val.replace(/[^A-Z0-9]/g, '');
-                    let formatted = val;
-
-                    if (clean.length >= 7) {
-                        let tail5 = clean.slice(-5);
-                        let tail4 = clean.slice(-4);
-                        if (/^\d{5}$/.test(tail5)) {
-                            formatted = clean.slice(0, -5) + '-' + tail5.slice(0, 3) + '.' + tail5.slice(3);
-                        } else if (/^\d{4}$/.test(tail4)) {
-                            formatted = clean.slice(0, -4) + '-' + tail4;
-                        }
-                    }
-
-                    if (e.target.value !== formatted) {
-                        e.target.value = formatted;
-                    }
-                }
-            });
         </script>
     </body>
 </html>

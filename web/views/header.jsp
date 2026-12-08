@@ -57,4 +57,24 @@
             }
         });
     }
+
+    document.addEventListener('input', function (e) {
+        if (e.target && e.target.classList.contains('auto-format-plate')) {
+            const val = e.target.value.toUpperCase();
+            const clean = val.replace(/[^A-Z0-9]/g, '');
+            let formatted = val;
+            if (clean.length >= 7) {
+                const tail5 = clean.slice(-5);
+                const tail4 = clean.slice(-4);
+                if (/^\d{5}$/.test(tail5)) {
+                    formatted = clean.slice(0, -5) + '-' + tail5.slice(0, 3) + '.' + tail5.slice(3);
+                } else if (/^\d{4}$/.test(tail4)) {
+                    formatted = clean.slice(0, -4) + '-' + tail4;
+                }
+            }
+            if (e.target.value !== formatted) {
+                e.target.value = formatted;
+            }
+        }
+    }, true);
 </script>

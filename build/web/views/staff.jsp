@@ -87,14 +87,6 @@
                                                         ${staff.isActive ? 'Khóa' : 'Mở'}
                                                     </button>
                                                 </form>
-
-                                                <form action="${pageContext.request.contextPath}/staff" method="POST" style="margin: 0;">
-                                                    <input type="hidden" name="action" value="delete">
-                                                    <input type="hidden" name="staffId" value="${staff.userID}">
-                                                    <button type="submit" class="btn-text" style="color: #ff3b30; padding: 0;" onclick="return confirm('CẢNH BÁO: Bạn có chắc chắn muốn XÓA VĨNH VIỄN nhân viên này? Hành động này không thể hoàn tác!')">
-                                                        <i class="fa-solid fa-trash"></i> Xóa
-                                                    </button>
-                                                </form>
                                             </c:if>
                                         </td>
                                     </tr>

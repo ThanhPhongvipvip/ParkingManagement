@@ -63,6 +63,16 @@ CREATE TABLE MonthlyPasses (
     CreatedAt DATETIME DEFAULT GETDATE()
 );
 
+CREATE TABLE RegisteredVehicles (
+    VehicleID INT PRIMARY KEY IDENTITY(1,1),
+    UserID INT NOT NULL FOREIGN KEY REFERENCES Users(UserID),
+    LicensePlate VARCHAR(20) NOT NULL UNIQUE,
+    TypeID INT NOT NULL FOREIGN KEY REFERENCES VehicleTypes(TypeID),
+    VehicleName NVARCHAR(100),
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE()
+);
+
 CREATE TABLE MonthlyPassPayments (
     PaymentID INT PRIMARY KEY IDENTITY(1,1),
     PassID INT FOREIGN KEY REFERENCES MonthlyPasses(PassID),
@@ -154,6 +164,17 @@ INSERT INTO MonthlyPassPayments (PassID, DurationMonths, Amount, PaymentType, St
 (4, 3, 427500, 'Register', 2),
 (5, 1, 150000, 'Register', 2);
 
+-- 3.5b. Xe đã đăng ký của khách hàng (Chỉ xe trong bảng này mới được check-in vào bãi)
+INSERT INTO RegisteredVehicles (UserID, LicensePlate, TypeID, VehicleName) VALUES
+(4, '29M1-111.11', 1, N'Honda Wave Alpha'),
+(4, '29Z1-999.88', 1, N'Yamaha Exciter'),
+(5, '30A-222.22', 2, N'Toyota Vios'),
+(5, '51F-777.66', 2, N'Mazda 3'),
+(6, '30A-333.33', 2, N'Honda City'),
+(6, 'XEDAP-001', 3, N'VinFast Klara S'),
+(7, '29M1-444.44', 1, N'Honda Vision'),
+(8, '29M1-555.55', 1, N'Honda Lead');
+
 -- 3.6. Lịch sử giao dịch (Tickets)
 -- [A] CÁC XE ĐANG GỬI TRONG BÃI (Active) -> Khớp với 5 chỗ Occupied ở trên
 -- Vãng lai xe máy đỗ A-01
@@ -172,20 +193,7 @@ INSERT INTO Tickets (LicensePlate, SlotID, TypeID, IsMonthlyPass, CheckInTime, T
 INSERT INTO Tickets (LicensePlate, SlotID, TypeID, IsMonthlyPass, CheckInTime, TotalFee, StaffInID, Status) VALUES 
 ('51F-777.66', 13, 2, 0, DATEADD(minute, -45, GETDATE()), 0, 3, 'Active'); 
 
--- Vãng lai xe đạp đỗ C-02
+-- Vãng lai xe đạp đỗ C-02 (Đã đăng ký dưới tài khoản khach03)
 INSERT INTO Tickets (LicensePlate, SlotID, TypeID, IsMonthlyPass, CheckInTime, TotalFee, StaffInID, Status) VALUES 
 ('XEDAP-001', 16, 3, 0, DATEADD(minute, -120, GETDATE()), 0, 2, 'Active'); 
-
--- [B] CÁC XE VÃNG LAI ĐÃ RỜI ĐI (Completed) -> 10 giao dịch để test Báo cáo doanh thu
-INSERT INTO Tickets (LicensePlate, SlotID, TypeID, IsMonthlyPass, CheckInTime, CheckOutTime, TotalFee, StaffInID, StaffOutID, Status) VALUES 
-('29X1-000.01', 3, 1, 0, DATEADD(hour, -20, GETDATE()), DATEADD(hour, -18, GETDATE()), 10000, 2, 2, 'Completed'), -- Xe máy 2h: 10k
-('29X1-000.02', 5, 1, 0, DATEADD(hour, -15, GETDATE()), DATEADD(hour, -14, GETDATE()), 5000, 2, 3, 'Completed'),  -- Xe máy 1h: 5k
-('30A-000.03', 10, 2, 0, DATEADD(hour, -48, GETDATE()), DATEADD(hour, -40, GETDATE()), 160000, 3, 2, 'Completed'), -- Ô tô 8h hôm kia: 160k
-('30A-000.04', 12, 2, 0, DATEADD(hour, -24, GETDATE()), DATEADD(hour, -22, GETDATE()), 40000, 3, 3, 'Completed'),  -- Ô tô 2h hôm qua: 40k
-('29X1-000.05', 8, 1, 0, DATEADD(hour, -10, GETDATE()), DATEADD(hour, -5, GETDATE()), 25000, 2, 2, 'Completed'),  -- Xe máy 5h: 25k
-('XEDAP-002', 15, 3, 0, DATEADD(hour, -6, GETDATE()), DATEADD(hour, -4, GETDATE()), 4000, 2, 3, 'Completed'),     -- Xe đạp 2h: 4k
-('30A-000.06', 14, 2, 0, DATEADD(hour, -8, GETDATE()), DATEADD(hour, -7, GETDATE()), 20000, 3, 2, 'Completed'),   -- Ô tô 1h: 20k
-('29X1-000.07', 3, 1, 0, DATEADD(hour, -5, GETDATE()), DATEADD(hour, -4, GETDATE()), 5000, 2, 2, 'Completed'),    -- Xe máy 1h: 5k
-('29X1-000.08', 5, 1, 0, DATEADD(hour, -4, GETDATE()), DATEADD(hour, -1, GETDATE()), 15000, 3, 3, 'Completed'),   -- Xe máy 3h: 15k
-('XEDAP-003', 17, 3, 0, DATEADD(hour, -3, GETDATE()), DATEADD(hour, -2, GETDATE()), 2000, 2, 2, 'Completed');     -- Xe đạp 1h: 2k
 GO

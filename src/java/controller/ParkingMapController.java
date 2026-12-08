@@ -4,7 +4,9 @@
  */
 package controller;
 
+import dal.MonthlyPassDAO;
 import dal.ParkingSlotDAO;
+import dal.RegisteredVehicleDAO;
 import java.io.IOException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
@@ -34,10 +36,14 @@ public class ParkingMapController extends HttpServlet {
             return;
         }
 
-        try (ParkingSlotDAO dao = new ParkingSlotDAO()) {
+        try (MonthlyPassDAO passDAO = new MonthlyPassDAO();
+             ParkingSlotDAO dao = new ParkingSlotDAO();
+             RegisteredVehicleDAO rvDAO = new RegisteredVehicleDAO()) {
+            passDAO.syncExpiredPasses();
             request.setAttribute("motorSlots", dao.getSlotsByType(1));
             request.setAttribute("carSlots", dao.getSlotsByType(2));
             request.setAttribute("bikeSlots", dao.getSlotsByType(3));
+            request.setAttribute("registeredVehicles", rvDAO.getAllActiveRegisteredVehicles());
         }
 
         request.getRequestDispatcher("/views/parking-map.jsp").forward(request, response);
@@ -105,11 +111,6 @@ public class ParkingMapController extends HttpServlet {
         } catch (NumberFormatException e) {
             response.getWriter().write(jsonResponse("error", "Tham số không hợp lệ!"));
         }
-    }
-
-    @Override
-    public String getServletInfo() {
-        return "Short description";
     }
 
 }

@@ -19,6 +19,18 @@ import model.TransactionDTO;
  */
 public class TicketDAO extends DBContext {
 
+    private static final String TRANSACTION_SELECT =
+            "SELECT t.LicensePlate, vt.TypeName, ps.SlotCode, t.CheckInTime, t.CheckOutTime, t.Status, "
+            + "COALESCE(u.FullName, u2.FullName) AS CustomerName, "
+            + "COALESCE(u.PhoneNumber, u2.PhoneNumber) AS CustomerPhone "
+            + "FROM Tickets t "
+            + "JOIN VehicleTypes vt ON t.TypeID = vt.TypeID "
+            + "JOIN ParkingSlots ps ON t.SlotID = ps.SlotID "
+            + "LEFT JOIN RegisteredVehicles rv ON t.LicensePlate = rv.LicensePlate "
+            + "LEFT JOIN Users u ON rv.UserID = u.UserID "
+            + "LEFT JOIN MonthlyPasses mp ON t.LicensePlate = mp.LicensePlate "
+            + "LEFT JOIN Users u2 ON mp.UserID = u2.UserID ";
+
     private TransactionDTO mapTransaction(ResultSet rs) throws SQLException {
         TransactionDTO tx = new TransactionDTO();
         tx.setLicensePlate(rs.getString("LicensePlate"));
@@ -27,6 +39,8 @@ public class TicketDAO extends DBContext {
         tx.setCheckInTime(rs.getTimestamp("CheckInTime"));
         tx.setCheckOutTime(rs.getTimestamp("CheckOutTime"));
         tx.setStatus(rs.getString("Status"));
+        tx.setCustomerName(rs.getString("CustomerName"));
+        tx.setCustomerPhone(rs.getString("CustomerPhone"));
         return tx;
     }
 
@@ -67,10 +81,7 @@ public class TicketDAO extends DBContext {
         if (connection == null) {
             return list;
         }
-        String sql = "SELECT TOP 5 t.LicensePlate, vt.TypeName, ps.SlotCode, t.CheckInTime, t.CheckOutTime, t.Status "
-                + "FROM Tickets t "
-                + "JOIN VehicleTypes vt ON t.TypeID = vt.TypeID "
-                + "JOIN ParkingSlots ps ON t.SlotID = ps.SlotID "
+        String sql = TRANSACTION_SELECT.replaceFirst("^SELECT ", "SELECT TOP 5 ")
                 + "ORDER BY COALESCE(t.CheckOutTime, t.CheckInTime) DESC";
         try (PreparedStatement st = connection.prepareStatement(sql);
              ResultSet rs = st.executeQuery()) {
@@ -79,28 +90,6 @@ public class TicketDAO extends DBContext {
             }
         } catch (Exception e) {
             System.out.println("LỖI SQL TẠI getRecentTransactions:");
-            e.printStackTrace();
-        }
-        return list;
-    }
-
-    public List<TransactionDTO> getAllTransactions() {
-        List<TransactionDTO> list = new ArrayList<>();
-        if (connection == null) {
-            return list;
-        }
-        String sql = "SELECT t.LicensePlate, vt.TypeName, ps.SlotCode, t.CheckInTime, t.CheckOutTime, t.Status "
-                + "FROM Tickets t "
-                + "JOIN VehicleTypes vt ON t.TypeID = vt.TypeID "
-                + "JOIN ParkingSlots ps ON t.SlotID = ps.SlotID "
-                + "ORDER BY t.CheckInTime DESC";
-        try (PreparedStatement st = connection.prepareStatement(sql);
-             ResultSet rs = st.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapTransaction(rs));
-            }
-        } catch (Exception e) {
-            System.out.println("LỖI SQL TẠI getAllTransactions:");
             e.printStackTrace();
         }
         return list;
@@ -138,6 +127,23 @@ public class TicketDAO extends DBContext {
         }
         try {
             conn.setAutoCommit(false);
+
+            String sqlCheckReg = "SELECT TOP 1 rv.TypeID FROM RegisteredVehicles rv "
+                    + "JOIN Users u ON rv.UserID = u.UserID "
+                    + "WHERE rv.LicensePlate = ? AND rv.IsActive = 1 AND u.RoleID = 3 AND u.IsActive = 1";
+            try (PreparedStatement stReg = conn.prepareStatement(sqlCheckReg)) {
+                stReg.setString(1, plate);
+                try (ResultSet rsReg = stReg.executeQuery()) {
+                    if (!rsReg.next()) {
+                        conn.rollback();
+                        return "Xe chưa được đăng ký bởi tài khoản khách hàng nào trên hệ thống! Không thể vào bãi.";
+                    }
+                    if (rsReg.getInt("TypeID") != typeId) {
+                        conn.rollback();
+                        return "Loại xe không khớp với thông tin xe khách hàng đã đăng ký!";
+                    }
+                }
+            }
 
             String sqlCheckActive = "SELECT 1 FROM Tickets WHERE LicensePlate = ? AND Status = 'Active'";
             try (PreparedStatement stCheck = conn.prepareStatement(sqlCheckActive)) {
@@ -199,7 +205,7 @@ public class TicketDAO extends DBContext {
                 + "FROM Tickets t JOIN VehicleTypes v ON t.TypeID = v.TypeID "
                 + "WHERE " + whereSql + " AND t.Status = 'Active'";
         String sqlUpdateTicket = "UPDATE Tickets SET CheckOutTime = GETDATE(), TotalFee = ?, StaffOutID = ?, Status = 'Completed' WHERE TicketID = ? AND Status = 'Active'";
-        String sqlCheckMonthlySlot = "SELECT 1 FROM MonthlyPasses WHERE SlotID = ? AND IsActive = 1";
+        String sqlCheckMonthlySlot = "SELECT 1 FROM MonthlyPasses WHERE SlotID = ? AND IsActive = 1 AND EndDate >= CAST(GETDATE() AS DATE)";
         String sqlUpdateSlot = "UPDATE ParkingSlots SET Status = ? WHERE SlotID = ?";
 
         try {
@@ -362,8 +368,7 @@ public class TicketDAO extends DBContext {
         List<Object> params = new ArrayList<>();
         int offset = Math.max(0, (page - 1) * pageSize);
 
-        String sql = "SELECT t.LicensePlate, vt.TypeName, ps.SlotCode, t.CheckInTime, t.CheckOutTime, t.Status "
-                + "FROM Tickets t JOIN VehicleTypes vt ON t.TypeID = vt.TypeID JOIN ParkingSlots ps ON t.SlotID = ps.SlotID "
+        String sql = TRANSACTION_SELECT
                 + buildWhereClause(lp, type, zone, st, fDate, tDate, params)
                 + "ORDER BY COALESCE(t.CheckOutTime, t.CheckInTime) DESC "
                 + "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
@@ -387,18 +392,34 @@ public class TicketDAO extends DBContext {
     }
 
     public List<TransactionDTO> getTransactionsByUserId(int userId) {
+        return getTransactionsByUserId(userId, null, null);
+    }
+
+    public List<TransactionDTO> getTransactionsByUserId(int userId, String licensePlate, String status) {
         List<TransactionDTO> list = new ArrayList<>();
         if (connection == null) {
             return list;
         }
-        String sql = "SELECT TOP 20 t.LicensePlate, vt.TypeName, ps.SlotCode, t.CheckInTime, t.CheckOutTime, t.Status "
-                + "FROM Tickets t "
-                + "JOIN VehicleTypes vt ON t.TypeID = vt.TypeID "
-                + "JOIN ParkingSlots ps ON t.SlotID = ps.SlotID "
-                + "WHERE t.LicensePlate IN (SELECT LicensePlate FROM MonthlyPasses WHERE UserID = ?) "
-                + "ORDER BY COALESCE(t.CheckOutTime, t.CheckInTime) DESC";
-        try (PreparedStatement st = connection.prepareStatement(sql)) {
-            st.setInt(1, userId);
+        StringBuilder sql = new StringBuilder(
+                TRANSACTION_SELECT.replaceFirst("^SELECT ", "SELECT TOP 20 ")
+                + "WHERE t.LicensePlate IN (SELECT LicensePlate FROM RegisteredVehicles WHERE UserID = ? UNION SELECT LicensePlate FROM MonthlyPasses WHERE UserID = ?) ");
+        List<Object> params = new ArrayList<>();
+        params.add(userId);
+        params.add(userId);
+        if (licensePlate != null && !licensePlate.trim().isEmpty()) {
+            sql.append(" AND t.LicensePlate LIKE ? ");
+            params.add("%" + licensePlate.trim() + "%");
+        }
+        if (status != null && !status.trim().isEmpty()) {
+            sql.append(" AND t.Status = ? ");
+            params.add(status.trim());
+        }
+        sql.append(" ORDER BY COALESCE(t.CheckOutTime, t.CheckInTime) DESC");
+
+        try (PreparedStatement st = connection.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                st.setObject(i + 1, params.get(i));
+            }
             try (ResultSet rs = st.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapTransaction(rs));

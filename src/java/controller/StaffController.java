@@ -110,20 +110,6 @@ public class StaffController extends HttpServlet {
                         request.getSession().setAttribute("dbMessage", "Lỗi: Không thể thay đổi trạng thái tài khoản!");
                     }
                 }
-            } else if ("delete".equals(action)) {
-                int staffId = Integer.parseInt(request.getParameter("staffId"));
-                if (staffId == account.getUserID()) {
-                    request.getSession().setAttribute("dbMessage", "Không thể tự xóa tài khoản đang đăng nhập!");
-                } else {
-                    String result = dao.deleteStaff(staffId);
-                    if ("SUCCESS".equals(result)) {
-                        request.getSession().setAttribute("dbMessage", "Đã xóa nhân viên thành công!");
-                    } else if ("FK_CONSTRAINT".equals(result)) {
-                        request.getSession().setAttribute("dbMessage", "Không thể xóa nhân viên đã có lịch sử giao dịch (hãy dùng chức năng Khóa tài khoản)!");
-                    } else {
-                        request.getSession().setAttribute("dbMessage", "Lỗi: " + result);
-                    }
-                }
             }
         } catch (NumberFormatException e) {
             request.getSession().setAttribute("dbMessage", "Dữ liệu yêu cầu không hợp lệ!");
