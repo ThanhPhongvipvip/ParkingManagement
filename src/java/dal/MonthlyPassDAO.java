@@ -117,6 +117,53 @@ public class MonthlyPassDAO extends DBContext {
         return list;
     }
 
+    public List<MonthlyPassDTO> getPassesByUserId(int userId) {
+        List<MonthlyPassDTO> list = new ArrayList<>();
+        if (connection == null) {
+            return list;
+        }
+        String sql = "SELECT m.*, ps.SlotCode, ps.Zone, vt.TypeName "
+                + "FROM MonthlyPasses m "
+                + "LEFT JOIN ParkingSlots ps ON m.SlotID = ps.SlotID "
+                + "LEFT JOIN VehicleTypes vt ON m.TypeID = vt.TypeID "
+                + "WHERE m.UserID = ? ORDER BY m.EndDate DESC";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
+            st.setInt(1, userId);
+            LocalDate today = LocalDate.now();
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    MonthlyPassDTO dto = new MonthlyPassDTO();
+                    dto.setPassID(rs.getInt("PassID"));
+                    dto.setUserID(rs.getInt("UserID"));
+                    dto.setSlotID(rs.getInt("SlotID"));
+                    dto.setLicensePlate(rs.getString("LicensePlate"));
+                    dto.setTypeID(rs.getInt("TypeID"));
+                    dto.setStartDate(rs.getDate("StartDate"));
+                    java.sql.Date endDate = rs.getDate("EndDate");
+                    dto.setEndDate(endDate);
+                    boolean active = rs.getBoolean("IsActive");
+                    dto.setIsActive(active);
+                    dto.setSlotCode(rs.getString("SlotCode"));
+                    dto.setZone(rs.getString("Zone"));
+                    dto.setTypeName(rs.getString("TypeName"));
+
+                    long daysLeft = endDate != null ? ChronoUnit.DAYS.between(today, endDate.toLocalDate()) : -1;
+                    if (!active || daysLeft < 0) {
+                        dto.setStatusBadge("Expired");
+                    } else if (daysLeft <= 5) {
+                        dto.setStatusBadge("ExpiringSoon");
+                    } else {
+                        dto.setStatusBadge("Active");
+                    }
+                    list.add(dto);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+        return list;
+    }
+
     public String registerPass(String customerName, String phoneNumber, String licensePlate, int typeId, int slotId, int duration, int staffId) {
         if (connection == null) {
             return "Lỗi kết nối CSDL!";

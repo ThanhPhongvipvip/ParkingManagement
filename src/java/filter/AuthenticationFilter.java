@@ -47,8 +47,14 @@ public class AuthenticationFilter implements Filter {
         HttpSession session = req.getSession(false);
         User account = (session != null) ? (User) session.getAttribute("account") : null;
 
-        if (account == null || (account.getRoleID() != 1 && account.getRoleID() != 2)) {
+        if (account == null || (account.getRoleID() != 1 && account.getRoleID() != 2 && account.getRoleID() != 3)) {
             res.sendRedirect(req.getContextPath() + "/login");
+            return;
+        }
+
+        // Khách hàng (role 3) chỉ được truy cập customer-dashboard.jsp và profile.jsp
+        if (account.getRoleID() == 3 && !uri.endsWith("/customer-dashboard.jsp") && !uri.endsWith("/profile.jsp")) {
+            res.sendRedirect(req.getContextPath() + "/customer-dashboard");
             return;
         }
 

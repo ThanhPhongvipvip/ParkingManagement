@@ -385,4 +385,28 @@ public class TicketDAO extends DBContext {
         }
         return list;
     }
+
+    public List<TransactionDTO> getTransactionsByUserId(int userId) {
+        List<TransactionDTO> list = new ArrayList<>();
+        if (connection == null) {
+            return list;
+        }
+        String sql = "SELECT TOP 20 t.LicensePlate, vt.TypeName, ps.SlotCode, t.CheckInTime, t.CheckOutTime, t.Status "
+                + "FROM Tickets t "
+                + "JOIN VehicleTypes vt ON t.TypeID = vt.TypeID "
+                + "JOIN ParkingSlots ps ON t.SlotID = ps.SlotID "
+                + "WHERE t.LicensePlate IN (SELECT LicensePlate FROM MonthlyPasses WHERE UserID = ?) "
+                + "ORDER BY COALESCE(t.CheckOutTime, t.CheckInTime) DESC";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
+            st.setInt(1, userId);
+            try (ResultSet rs = st.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapTransaction(rs));
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
 }

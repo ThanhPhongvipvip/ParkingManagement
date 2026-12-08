@@ -43,8 +43,12 @@ public class LoginController extends HttpServlet {
                 HttpSession session = request.getSession();
                 session.setAttribute("account", account);
                 response.sendRedirect("admin-dashboard");
+            } else if (role == 3) {
+                HttpSession session = request.getSession();
+                session.setAttribute("account", account);
+                response.sendRedirect("customer-dashboard");
             } else {
-                request.setAttribute("error", "Tài khoản này không có quyền truy cập cổng quản trị!");
+                request.setAttribute("error", "Vai trò tài khoản không hợp lệ!");
                 request.getRequestDispatcher("login.jsp").forward(request, response);
             }
         }

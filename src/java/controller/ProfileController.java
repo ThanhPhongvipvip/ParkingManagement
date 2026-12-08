@@ -35,7 +35,7 @@ public class ProfileController extends HttpServlet {
             throws ServletException, IOException {
         HttpSession session = request.getSession(false);
         User account = (session != null) ? (User) session.getAttribute("account") : null;
-        if (account == null || (account.getRoleID() != 1 && account.getRoleID() != 2)) {
+        if (account == null || (account.getRoleID() != 1 && account.getRoleID() != 2 && account.getRoleID() != 3)) {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
@@ -53,7 +53,7 @@ public class ProfileController extends HttpServlet {
         String action = request.getParameter("action");
         boolean isAjax = "uploadAvatar".equals(action) || "sendVerifyOTP".equals(action) || "confirmVerifyOTP".equals(action);
 
-        if (account == null || (account.getRoleID() != 1 && account.getRoleID() != 2)) {
+        if (account == null || (account.getRoleID() != 1 && account.getRoleID() != 2 && account.getRoleID() != 3)) {
             if (isAjax) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setContentType("text/plain;charset=UTF-8");

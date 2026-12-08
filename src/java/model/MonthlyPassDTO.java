@@ -15,6 +15,9 @@ public class MonthlyPassDTO extends MonthlyPass {
     private String customerName;
     private String phoneNumber;
     private String statusBadge; // Lưu trạng thái: Active, ExpiringSoon, Expired
+    private String slotCode;
+    private String zone;
+    private String typeName;
 
     public MonthlyPassDTO() {
     }
@@ -54,5 +57,29 @@ public class MonthlyPassDTO extends MonthlyPass {
 
     public void setStatusBadge(String statusBadge) {
         this.statusBadge = statusBadge;
+    }
+
+    public String getSlotCode() {
+        return slotCode;
+    }
+
+    public void setSlotCode(String slotCode) {
+        this.slotCode = slotCode;
+    }
+
+    public String getZone() {
+        return zone;
+    }
+
+    public void setZone(String zone) {
+        this.zone = zone;
+    }
+
+    public String getTypeName() {
+        return typeName;
+    }
+
+    public void setTypeName(String typeName) {
+        this.typeName = typeName;
     }
 }
